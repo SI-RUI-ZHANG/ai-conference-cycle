@@ -1,0 +1,1900 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI 顶会周期 · AI Conference Cycle</title>
+<style>
+  :root {
+    --bg-canvas: #111113;
+    --bg-surface: #18181B;
+    --bg-elevated: #202024;
+    --bg-hover: rgba(255, 255, 255, 0.036);
+    --bg-active-row: rgba(59, 158, 255, 0.065);
+    --bg-segment: rgba(255, 255, 255, 0.055);
+    --bg-segment-active: #2C2C32;
+
+    --border-hairline: rgba(255, 255, 255, 0.065);
+    --border-subtle: rgba(255, 255, 255, 0.11);
+
+    --text-primary: #F5F5F7;
+    --text-secondary: #9A9AA2;
+    --text-tertiary: #63636B;
+
+    --accent-blue: #3B9EFF;
+    --accent-sky: #64D2FF;
+    --accent-decision: #8E8E93;
+    --accent-now: #FF453A;
+    --accent-live: #30D158;
+
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", system-ui, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+
+    --col-template: 158px minmax(390px, 1fr) 288px 118px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color-scheme: dark;
+  }
+
+  .shell {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 18px 18px 34px;
+  }
+
+  .canvas {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: 14px;
+    padding: 24px 26px 20px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .title-wrap h1 {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    line-height: 1.25;
+  }
+
+  .title-sub {
+    margin-top: 3px;
+    font-size: 12px;
+    color: var(--text-tertiary);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .segmented {
+    display: inline-flex;
+    align-items: center;
+    background: var(--bg-segment);
+    border: 1px solid var(--border-hairline);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 1px;
+  }
+
+  .seg-btn {
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 9px;
+    cursor: pointer;
+    transition: color 0.14s ease, background-color 0.14s ease;
+    white-space: nowrap;
+  }
+
+  .seg-btn:hover { color: var(--text-primary); }
+
+  .seg-btn.active {
+    background: var(--bg-segment-active);
+    color: var(--text-primary);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.36), 0 0.5px 0 rgba(255, 255, 255, 0.08) inset;
+  }
+
+  .toggle-btn {
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: var(--bg-segment);
+    border: 1px solid var(--border-hairline);
+    border-radius: 8px;
+    padding: 5px 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 0.14s, background 0.14s, border-color 0.14s;
+    white-space: nowrap;
+  }
+
+  .toggle-btn:hover { color: var(--text-primary); border-color: var(--border-subtle); }
+
+  .toggle-btn.active {
+    background: var(--bg-segment-active);
+    color: var(--text-primary);
+    border-color: var(--border-subtle);
+  }
+
+  /* Time scrubber */
+  .date-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    background: var(--bg-segment);
+    border: 1px solid var(--border-hairline);
+    border-radius: 8px;
+  }
+
+  .pulse-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent-now);
+    box-shadow: 0 0 0 3px rgba(255, 69, 58, 0.18);
+    margin-right: 3px;
+    flex-shrink: 0;
+  }
+
+  .step-btn {
+    width: 20px;
+    height: 20px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.12s, color 0.12s;
+  }
+
+  .step-btn:hover { background: rgba(255, 255, 255, 0.08); color: var(--text-primary); }
+
+  .date-input {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-primary);
+    background: transparent;
+    border: none;
+    outline: none;
+    cursor: pointer;
+    width: 108px;
+    text-align: center;
+  }
+
+  .date-reset {
+    display: none;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent-blue);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 2px 5px;
+    border-radius: 4px;
+    margin-left: 2px;
+  }
+
+  .date-reset.visible { display: inline-block; }
+  .date-reset:hover { background: rgba(59, 158, 255, 0.12); }
+
+  /* Inline telemetry */
+  .telemetry {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 24px;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border-hairline);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tele-item { display: inline-flex; align-items: baseline; gap: 6px; }
+  .tele-key { color: var(--text-tertiary); font-size: 11.5px; }
+  .tele-val { color: var(--text-primary); font-weight: 500; }
+  .tele-meta { color: var(--text-tertiary); font-size: 11.5px; }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .controls-left, .controls-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .sort-select {
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: var(--bg-segment);
+    border: 1px solid var(--border-hairline);
+    border-radius: 8px;
+    padding: 5px 10px;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.14s, color 0.14s;
+  }
+
+  .sort-select:hover, .sort-select:focus {
+    color: var(--text-primary);
+    border-color: var(--border-subtle);
+  }
+
+  /* Unified CSS Grid Chart (0.0px drift) */
+  .chart-scroll {
+    overflow-x: auto;
+    margin: 0 -4px;
+    padding: 0 4px;
+  }
+
+  .chart-frame {
+    min-width: 974px;
+    position: relative;
+  }
+
+  .row-grid {
+    display: grid;
+    grid-template-columns: var(--col-template);
+    align-items: center;
+    padding: 0 10px;
+  }
+
+  .chart-head {
+    padding-top: 22px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-hairline);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-tertiary);
+  }
+
+  .head-months {
+    display: flex;
+    align-items: flex-end;
+    height: 18px;
+  }
+
+  .month-cell {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    user-select: none;
+  }
+
+  .month-cell.is-now {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .head-meta {
+    padding-left: 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .head-state { text-align: right; }
+
+  /* Stage + Grid Overlays */
+  .stage { position: relative; }
+
+  .stage-overlay,
+  .now-needle-overlay {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: var(--col-template);
+    padding: 0 10px;
+    pointer-events: none;
+  }
+
+  .stage-overlay { z-index: 2; }
+  .now-needle-overlay { z-index: 7; }
+
+  .overlay-track,
+  .now-track {
+    grid-column: 2;
+    position: relative;
+    height: 100%;
+  }
+
+  .gridline-v {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: rgba(255, 255, 255, 0.045);
+  }
+
+  .now-line {
+    position: absolute;
+    top: -10px;
+    bottom: 0;
+    width: 1px;
+    background: var(--accent-now);
+    opacity: 0.78;
+    transform: translateX(-0.5px);
+  }
+
+  .now-pill {
+    position: absolute;
+    top: -43px;
+    transform: translateX(-50%);
+    background: var(--accent-now);
+    color: #FFFFFF;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+    padding: 3.5px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+    box-shadow: 0 2px 10px rgba(255, 69, 58, 0.35);
+  }
+
+  .now-pill::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -3px;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 3.5px solid transparent;
+    border-right: 3.5px solid transparent;
+    border-top: 3.5px solid var(--accent-now);
+  }
+
+  /* Row */
+  .conf-row {
+    min-height: 46px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+    position: relative;
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+  }
+
+  .conf-row:last-child { border-bottom: none; }
+  .conf-row:hover { background: var(--bg-hover); }
+  .conf-row.is-expanded { background: var(--bg-active-row); }
+  .conf-row.is-dimmed { opacity: 0.44; }
+  .conf-row.is-dimmed:hover { opacity: 0.95; }
+
+  /* Col 1: Venue */
+  .cell-venue { padding: 7px 10px 7px 0; min-width: 0; }
+
+  .venue-row-top { display: flex; align-items: baseline; gap: 6px; }
+
+  .venue-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .venue-name:hover { color: var(--accent-blue); }
+
+  .venue-tier {
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    white-space: nowrap;
+  }
+
+  .venue-domain {
+    display: block;
+    margin-top: 1px;
+    font-size: 11px;
+    color: var(--text-tertiary);
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .venue-domain:hover { color: var(--text-secondary); }
+
+  /* Col 2: Timeline */
+  .cell-timeline {
+    height: 46px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    z-index: 5;
+  }
+
+  .row-svg {
+    width: 100%;
+    height: 46px;
+    display: block;
+    overflow: visible;
+  }
+
+  /* Col 3: Dates & Meeting */
+  .cell-meta {
+    padding: 6px 8px 6px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    min-width: 0;
+  }
+
+  .meta-top {
+    display: grid;
+    grid-template-columns: 138px 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .meta-ddl {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-primary);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .meta-dec {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+
+  .meta-mtg {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-tertiary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .meta-mtg span { overflow: hidden; text-overflow: ellipsis; }
+
+  /* Col 4: State */
+  .cell-state {
+    padding: 6px 0 6px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 1px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .state-main {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--text-primary);
+  }
+
+  .state-main.is-muted {
+    color: var(--text-tertiary);
+    font-weight: 400;
+  }
+
+  .state-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .state-sub {
+    font-size: 10.5px;
+    color: var(--text-tertiary);
+    white-space: nowrap;
+  }
+
+  /* Expanded Row Drawer */
+  .row-detail {
+    display: none;
+    grid-column: 1 / -1;
+    margin: 2px 0 12px;
+    padding: 14px 16px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-hairline);
+    border-radius: 9px;
+    position: relative;
+    z-index: 9;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .conf-row.is-expanded .row-detail {
+    display: grid;
+    grid-template-columns: 1.15fr 1.1fr 1.15fr;
+    gap: 20px;
+  }
+
+  .detail-col h4 {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--text-tertiary);
+    margin-bottom: 6px;
+  }
+
+  .detail-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .detail-list strong { color: var(--text-primary); font-weight: 500; }
+
+  .detail-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 8px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--accent-blue);
+    text-decoration: none;
+  }
+
+  .detail-link:hover { text-decoration: underline; }
+
+  /* Frosted Tooltip */
+  .tooltip {
+    position: fixed;
+    z-index: 99;
+    pointer-events: none;
+    background: rgba(26, 26, 30, 0.90);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--text-primary);
+    padding: 10px 13px;
+    border-radius: 9px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    max-width: 310px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.12s ease, transform 0.12s ease;
+  }
+
+  .tooltip.visible { opacity: 1; transform: translateY(0); }
+
+  .tt-head { font-size: 12.5px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
+  .tt-row { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .tt-row b { color: var(--text-primary); font-weight: 500; }
+  .tt-foot {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--accent-sky);
+    font-weight: 500;
+  }
+
+  /* Minimal Footer */
+  .footer {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-hairline);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    font-size: 11.5px;
+    color: var(--text-tertiary);
+  }
+
+  .legend-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .journals { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .journals a { color: var(--text-secondary); text-decoration: none; font-weight: 500; transition: color 0.12s; }
+  .journals a:hover { color: var(--text-primary); }
+
+  .empty-state {
+    padding: 40px 16px;
+    text-align: center;
+    color: var(--text-tertiary);
+    font-size: 12.5px;
+  }
+
+  @media (max-width: 760px) {
+    .shell { padding: 8px; }
+    .canvas { padding: 16px 14px; border-radius: 10px; }
+  }
+
+  /* Seamless Notion Dark Mode embed (?embed=1) */
+  body.is-embed {
+    background: #191919;
+    --bg-canvas: #191919;
+    --bg-surface: #191919;
+    --bg-elevated: #222225;
+  }
+  body.is-embed .shell {
+    max-width: none;
+    padding: 0;
+  }
+  body.is-embed .canvas {
+    background: #191919;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 14px 16px 12px;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <main class="canvas">
+    <header class="header">
+      <div class="title-wrap">
+        <h1 id="pageTitle">AI 顶会周期</h1>
+        <p class="title-sub" id="pageSub">T1–T3 · CCF A（2026）+ EMNLP / NAACL · 截稿 23:59 AoE</p>
+      </div>
+
+      <div class="header-actions">
+        <div class="date-bar" title="切换日期推演时间线">
+          <span class="pulse-dot"></span>
+          <button type="button" id="prevMonth" class="step-btn" aria-label="Previous month">‹</button>
+          <input type="date" id="datePicker" class="date-input" aria-label="Current date" />
+          <button type="button" id="nextMonth" class="step-btn" aria-label="Next month">›</button>
+          <button type="button" id="resetToday" class="date-reset">今天</button>
+        </div>
+
+        <div class="segmented" id="langSwitch" role="group" aria-label="Language">
+          <button class="seg-btn active" data-lang="zh">中</button>
+          <button class="seg-btn" data-lang="en">EN</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="telemetry" id="telemetry"></div>
+
+    <div class="controls">
+      <div class="controls-left">
+        <div class="segmented" id="areaFilters" role="group"></div>
+        <div class="segmented" id="tierFilters" role="group"></div>
+      </div>
+      <div class="controls-right">
+        <div class="segmented" id="phaseFilters" role="group"></div>
+        <button type="button" id="toggleMeeting" class="toggle-btn" aria-pressed="false"></button>
+        <select id="sortSelect" class="sort-select"></select>
+      </div>
+    </div>
+
+    <div class="chart-scroll">
+      <div class="chart-frame">
+        <div class="chart-head row-grid">
+          <div id="colVenue">会议</div>
+          <div class="head-months" id="monthLabels"></div>
+          <div class="head-meta" id="headLegend"></div>
+          <div class="head-state" id="colState">当前状态</div>
+        </div>
+
+        <div class="stage" id="stage">
+          <div class="stage-overlay" aria-hidden="true">
+            <div class="overlay-track" id="gridlinesTrack"></div>
+          </div>
+          <div class="now-needle-overlay" aria-hidden="true">
+            <div class="now-track" id="nowTrack"></div>
+          </div>
+          <div id="rowsContainer"></div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer" id="footerBar"></footer>
+  </main>
+</div>
+
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+
+<script>
+(() => {
+  const MONTHS_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const MONTHS_ZH = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const MONTH_START_DOY = [];
+  let acc = 0;
+  for (let i = 0; i < 12; i++) { MONTH_START_DOY.push(acc); acc += MONTH_DAYS[i]; }
+
+  const I18N = {
+    zh: {
+      title: 'AI 顶会周期',
+      sub: 'T1–T3 · CCF A（2026）+ EMNLP / NAACL · 截稿 23:59 AoE',
+      today: '今天',
+      colVenue: '会议',
+      colState: '当前状态',
+      ddl: '截稿',
+      dec: '放榜',
+      mtg: '会期',
+      showMtg: '叠加会期',
+      areas: [
+        ['all', '全部'], ['ML', '机器学习'], ['NLP', '自然语言'],
+        ['CV', '视觉'], ['Web', '数据/Web'], ['Sec', '安全']
+      ],
+      tiers: [['all', '全部分级'], ['T1', 'T1'], ['T2', 'T2'], ['T3', 'T3']],
+      phases: [['all', '全部'], ['upcoming-ddl', '即将截稿'], ['review', '审稿中'], ['pre-mtg', '待开会']],
+      sorts: [
+        ['month', '排序：截稿月份'],
+        ['next-ddl', '排序：最近截稿'],
+        ['active-first', '排序：当前活跃'],
+        ['tier', '排序：会议分级']
+      ],
+      teleReviewing: '正在审稿',
+      teleCount: (n) => `${n} 个会议`,
+      teleNextDdl: '最近截稿',
+      teleNextDec: '最近放榜',
+      teleNextMtg: '最近开会',
+      empty: '没有符合筛选条件的会议',
+      secSchedule: '时间节点',
+      secVenue: '会议地点',
+      secNotes: '说明',
+      officialSite: '访问官网 ↗',
+      abstractLbl: '摘要',
+      barLegend: '横条：截稿 → 放榜（审稿期）',
+      estLegend: '虚线/空心：待官宣',
+      wrapLegend: '跨至次年 1 月',
+      arrLegend: 'ARR = ACL 滚动审稿',
+      journalsLbl: '滚动投稿期刊（CCF A）：',
+      liveNow: '正在开会',
+      ddlToday: '今天截稿',
+      ddlIn: (d) => `${d} 天后截稿`,
+      decToday: '今天放榜',
+      decTomorrow: '明天放榜',
+      inRev: (d) => `审稿中 · ${d}天`,
+      mtgIn: (d) => `${d} 天后开会`,
+      preMtg: (d) => `待开会 · ${d}天`,
+      ended: '已结束',
+      until: (s) => `至 ${s}`,
+      notify: (s) => `${s} 放榜`,
+      alsoDdl: (lbl, d) => `${lbl} ${d}天后截稿`,
+      inDays: (d) => d === 0 ? '今天' : (d === 1 ? '明天' : `${d} 天后`),
+      ttMtg: '会期',
+      ttPhases: {
+        'before-ddl': (d) => `${d} 天后截稿`,
+        'review': (d) => `审稿中，${d} 天后放榜`,
+        'pre-mtg': (d) => `已放榜，${d} 天后开会`,
+        'live': () => '正在开会',
+        'done': () => '已结束'
+      }
+    },
+    en: {
+      title: 'AI Conference Cycle',
+      sub: 'T1–T3 · CCF A (2026) + EMNLP / NAACL · 23:59 AoE',
+      today: 'Today',
+      colVenue: 'Venue',
+      colState: 'State',
+      ddl: 'Deadline',
+      dec: 'Decision',
+      mtg: 'Meeting',
+      showMtg: 'Show meetings',
+      areas: [
+        ['all', 'All'], ['ML', 'ML / AI'], ['NLP', 'NLP'],
+        ['CV', 'Vision'], ['Web', 'Data / Web'], ['Sec', 'Security']
+      ],
+      tiers: [['all', 'All Tiers'], ['T1', 'T1'], ['T2', 'T2'], ['T3', 'T3']],
+      phases: [['all', 'All'], ['upcoming-ddl', 'DDL ≤ 60d'], ['review', 'In Review'], ['pre-mtg', 'Pre-Meeting']],
+      sorts: [
+        ['month', 'Sort: Month'],
+        ['next-ddl', 'Sort: Next DDL'],
+        ['active-first', 'Sort: Active first'],
+        ['tier', 'Sort: Tier']
+      ],
+      teleReviewing: 'In review',
+      teleCount: (n) => `${n} venues`,
+      teleNextDdl: 'Next deadline',
+      teleNextDec: 'Next decision',
+      teleNextMtg: 'Next meeting',
+      empty: 'No conferences match the current filters.',
+      secSchedule: 'Schedule',
+      secVenue: 'Venue',
+      secNotes: 'Notes',
+      officialSite: 'Official site ↗',
+      abstractLbl: 'Abstract',
+      barLegend: 'Bar: Deadline → Decision (review window)',
+      estLegend: 'Hollow / dashed: estimated',
+      wrapLegend: 'Wraps to next Jan',
+      arrLegend: 'ARR = ACL Rolling Review',
+      journalsLbl: 'Rolling (CCF A):',
+      liveNow: 'Live now',
+      ddlToday: 'DDL today',
+      ddlIn: (d) => `DDL in ${d}d`,
+      decToday: 'Decision today',
+      decTomorrow: 'Decision in 1d',
+      inRev: (d) => `In review · ${d}d`,
+      mtgIn: (d) => `Meeting in ${d}d`,
+      preMtg: (d) => `Pre-meeting · ${d}d`,
+      ended: 'Ended',
+      until: (s) => `Until ${s}`,
+      notify: (s) => `Notify ${s}`,
+      alsoDdl: (lbl, d) => `${lbl} DDL in ${d}d`,
+      inDays: (d) => d === 0 ? 'today' : (d === 1 ? 'tomorrow' : `in ${d}d`),
+      ttMtg: 'Meeting',
+      ttPhases: {
+        'before-ddl': (d) => `in ${d}d`,
+        'review': (d) => `in review · ${d}d to decision`,
+        'pre-mtg': (d) => `decided · ${d}d to meeting`,
+        'live': () => 'live now',
+        'done': () => 'ended'
+      }
+    }
+  };
+
+  const CONFERENCES = [
+    {
+      id: 'acl', name: 'ACL',
+      fullName: { en: 'Association for Computational Linguistics · 2027', zh: '国际计算语言学学会年会（ACL 2027）' },
+      edition: '2027', domain: '2027.aclweb.org', url: 'https://2027.aclweb.org/',
+      tier: 'T2', ccf: 'CCF A', area: 'NLP', sortDoy: 4,
+      cycles: [{
+        label: { en: 'ARR Jan', zh: 'ARR 1月轮' },
+        deadline: '2027-01-04', deadlineApprox: false, deadlineText: { en: 'Jan 4 (ARR)', zh: '1月4日 (ARR)' },
+        decision: '2027-04-04', decisionApprox: true, decisionText: { en: '~Apr 4', zh: '~4月4日' },
+        abstract: { en: 'No separate abstract (ARR)', zh: '随 ARR 直接提交，无单独摘要截止' },
+        extra: { en: 'Submit to Jan 2027 ARR; commit & decision dates TBA.', zh: '先投 2027 年 1 月 ARR 周期，再 commit 至 ACL。' }
+      }],
+      meeting: {
+        start: '2027-08-17', end: '2027-08-22', approx: false,
+        text: { en: 'Aug 17–22, 2027 · Kyoto', zh: '2027.8.17–22 · 京都' },
+        venue: { en: 'Kyoto, Japan · Tutorials Aug 17, Workshops Aug 18–19, Main Aug 20–22', zh: '日本京都 · 教程 8/17，研讨会 8/18–19，主会 8/20–22' }
+      },
+      notes: {
+        en: 'Uses ACL Rolling Review (ARR). Submit by Jan 4, 2027 (23:59 AoE), then commit reviewed paper.',
+        zh: '采用 ARR 滚动审稿机制，需在 2027 年 1 月 4 日（AoE）前提交至 ARR，出审稿意见后 commit 到 ACL 2027。'
+      }
+    },
+    {
+      id: 'ccs', name: 'CCS',
+      fullName: { en: 'ACM Conference on Computer and Communications Security · 2027', zh: 'ACM 计算机与通信安全会议（CCS 2027）' },
+      edition: '2027', domain: 'sigsac.org/ccs/CCS2027', url: 'https://www.sigsac.org/ccs/CCS2027/',
+      tier: 'T2', ccf: 'CCF A', area: 'Sec', sortDoy: 14,
+      cycles: [
+        {
+          label: { en: 'Cycle 1', zh: '第1轮' },
+          deadline: '2027-01-14', deadlineApprox: true, deadlineText: { en: '~Jan 14', zh: '~1月14日' },
+          decision: '2027-04-09', decisionApprox: true, decisionText: { en: '~Apr 9', zh: '~4月9日' },
+          abstract: { en: '~Jan 7, 2027', zh: '~1月7日（提前 1 周）' },
+          extra: { en: '2027 paper cycle dates TBA (placed at 2026 schedule).', zh: '2027 论文两轮日期尚未官宣，暂按 2026 周期占位。' }
+        },
+        {
+          label: { en: 'Cycle 2', zh: '第2轮' },
+          deadline: '2027-04-29', deadlineApprox: true, deadlineText: { en: '~Apr 29', zh: '~4月29日' },
+          decision: '2027-07-17', decisionApprox: true, decisionText: { en: '~Jul 17', zh: '~7月17日' },
+          abstract: { en: '~Apr 22, 2027', zh: '~4月22日（提前 1 周）' },
+          extra: { en: 'Workshop proposals due Mar 20, 2027.', zh: 'Workshop 提案截止 2027 年 3 月 20 日。' }
+        }
+      ],
+      meeting: {
+        start: '2027-10-11', end: '2027-10-15', approx: false,
+        text: { en: 'Oct 11–15, 2027 · Atlanta', zh: '2027.10.11–15 · 亚特兰大' },
+        venue: { en: 'Atlanta, USA', zh: '美国亚特兰大' }
+      },
+      notes: {
+        en: 'Two review cycles per year. 2027 conference dates & Atlanta venue are confirmed.',
+        zh: '每年两轮投稿。2027 届会期（10/11–15）与地点（亚特兰大）已确认。'
+      }
+    },
+    {
+      id: 'kdd', name: 'KDD',
+      fullName: { en: 'ACM SIGKDD Knowledge Discovery and Data Mining · 2027', zh: 'ACM 数据挖掘与知识发现大会（KDD 2027）' },
+      edition: '2027', domain: 'kdd2027.kdd.org', url: 'https://kdd2027.kdd.org/',
+      tier: 'T3', ccf: 'CCF A', area: 'Web', sortDoy: 19,
+      cycles: [
+        {
+          label: { en: 'Cycle 1', zh: '第1轮' },
+          deadline: '2026-07-26', deadlineApprox: false, deadlineText: { en: 'Jul 26', zh: '7月26日' },
+          decision: '2026-11-14', decisionApprox: false, decisionText: { en: 'Nov 14', zh: '11月14日' },
+          abstract: { en: 'Jul 19, 2026', zh: '2026年7月19日' },
+          extra: { en: 'Rebuttal Sep 29–Oct 13; decisions Nov 14, 2026.', zh: 'Rebuttal 9/29–10/13，已于 11 月 14 日放榜。' }
+        },
+        {
+          label: { en: 'Cycle 2', zh: '第2轮' },
+          deadline: '2027-01-19', deadlineApprox: false, deadlineText: { en: 'Jan 19', zh: '1月19日' },
+          decision: '2027-05-16', decisionApprox: true, decisionText: { en: '~May 16', zh: '~5月16日' },
+          abstract: { en: 'OpenReview 04:00 UTC', zh: 'OpenReview 截止 04:00 UTC' },
+          extra: { en: 'Cycle 2 handles Resubmit revisions from Cycle 1; verify eligibility.', zh: '注意：第 2 轮主要面向第 1 轮 Resubmit 稿件，投稿前请确认资格规则。' }
+        }
+      ],
+      meeting: {
+        start: '2027-08-01', end: '2027-08-05', approx: false,
+        text: { en: 'Aug 1–5, 2027 · San Jose', zh: '2027.8.1–5 · 圣何塞' },
+        venue: { en: 'San Jose McEnery Convention Center, CA', zh: '美国加州圣何塞 McEnery 会展中心' }
+      },
+      notes: {
+        en: 'Two-cycle model. OpenReview Research Track Cycle 2 lists Jan 19, 2027 (04:00 UTC).',
+        zh: '双轮制。OpenReview 第 2 轮研究轨截止时间为 2027 年 1 月 19 日（04:00 UTC），放榜日期暂按往年推算。'
+      }
+    },
+    {
+      id: 'sigir', name: 'SIGIR',
+      fullName: { en: 'ACM SIGIR Information Retrieval · 2027', zh: 'ACM 信息检索大会（SIGIR 2027）' },
+      edition: '2027', domain: 'sigir2027.org', url: 'https://sigir2027.org/',
+      tier: 'T3', ccf: 'CCF A', area: 'Web', sortDoy: 21,
+      cycles: [{
+        label: { en: 'Full Paper', zh: '长文主轨' },
+        deadline: '2027-01-21', deadlineApprox: false, deadlineText: { en: 'Jan 21', zh: '1月21日' },
+        decision: '2027-04-05', decisionApprox: false, decisionText: { en: 'Apr 5', zh: '4月5日' },
+        abstract: { en: 'Jan 14, 2027 (AoE)', zh: '2027年1月14日（AoE）' },
+        extra: { en: 'Camera-ready due Apr 30, 2027.', zh: '终稿截止 2027 年 4 月 30 日。' }
+      }],
+      meeting: {
+        start: '2027-07-19', end: '2027-07-24', approx: false,
+        text: { en: 'Jul 19–24, 2027 · San Jose', zh: '2027.7.19–24 · 圣何塞' },
+        venue: { en: 'Signia by Hilton San Jose, CA', zh: '美国加州圣何塞 Signia by Hilton' }
+      },
+      notes: {
+        en: '50th annual SIGIR. Full paper abstract due Jan 14, full paper due Jan 21.',
+        zh: '第 50 届 SIGIR，摘要截止 1 月 14 日，全文截止 1 月 21 日（23:59 AoE）。'
+      }
+    },
+    {
+      id: 'icml', name: 'ICML',
+      fullName: { en: 'International Conference on Machine Learning · 2027', zh: '国际机器学习大会（ICML 2027）' },
+      edition: '2027', domain: 'icml.cc', url: 'https://icml.cc/Conferences/2027',
+      tier: 'T1', ccf: 'CCF A', area: 'ML', sortDoy: 22,
+      cycles: [{
+        label: { en: 'Main', zh: '主会' },
+        deadline: '2027-01-22', deadlineApprox: false, deadlineText: { en: 'Jan 22', zh: '1月22日' },
+        decision: '2027-05-03', decisionApprox: false, decisionText: { en: 'May 3', zh: '5月3日' },
+        abstract: { en: 'Jan 14, 2027 (OpenReview acct by Dec 31)', zh: '2027年1月14日（建议 12月31日前注册 OpenReview）' },
+        extra: { en: 'Opens Jan 8; Stage-1 reject Feb 23; Final May 3, 2027.', zh: '1/8 开放投稿；2/23 一阶段拒稿通知；5/3 最终放榜。' }
+      }],
+      meeting: {
+        start: '2027-07-31', end: '2027-08-06', approx: false,
+        text: { en: 'Jul 31–Aug 6, 2027 · Rio de Janeiro', zh: '2027.7.31–8.6 · 里约热内卢' },
+        venue: { en: 'Riocentro, Rio de Janeiro · Main Aug 2–4, Workshops Aug 5–6', zh: '巴西里约热内卢 Riocentro · 主会 8/2–4，研讨会 8/5–6' }
+      },
+      notes: {
+        en: 'Create OpenReview profiles by Dec 31, 2026 (AoE). Abstract due Jan 14, paper Jan 22.',
+        zh: '所有作者建议在 2026 年 12 月 31 日前完善 OpenReview 账号；摘要 1 月 14 日，全文 1 月 22 日截止。'
+      }
+    },
+    {
+      id: 'usenix', name: 'USENIX Security',
+      fullName: { en: '36th USENIX Security Symposium · 2027', zh: 'USENIX 安全研讨会（USENIX Security ’27）' },
+      edition: '2027', domain: 'usenix.org', url: 'https://www.usenix.org/conference/usenixsecurity27',
+      tier: 'T2', ccf: 'CCF A', area: 'Sec', sortDoy: 26,
+      cycles: [
+        {
+          label: { en: 'Cycle 1', zh: '第1轮' },
+          deadline: '2026-08-25', deadlineApprox: false, deadlineText: { en: 'Aug 25', zh: '8月25日' },
+          decision: '2026-12-03', decisionApprox: false, decisionText: { en: 'Dec 3', zh: '12月3日' },
+          abstract: { en: 'Registration Aug 18, 2026', zh: '注册截止 2026年8月18日' },
+          extra: { en: 'Rebuttal Nov 5–12; Camera-ready Jan 14, 2027.', zh: 'Rebuttal 11/5–12；终稿 2027 年 1 月 14 日。' }
+        },
+        {
+          label: { en: 'Cycle 2', zh: '第2轮' },
+          deadline: '2027-01-26', deadlineApprox: false, deadlineText: { en: 'Jan 26', zh: '1月26日' },
+          decision: '2027-05-06', decisionApprox: false, decisionText: { en: 'May 6', zh: '5月6日' },
+          abstract: { en: 'Registration Jan 19, 2027', zh: '注册截止 2027年1月19日' },
+          extra: { en: 'Rebuttal Apr 8–15; Camera-ready Jun 3, 2027.', zh: 'Rebuttal 4/8–15；终稿 2027 年 6 月 3 日。' }
+        }
+      ],
+      meeting: {
+        start: '2027-08-11', end: '2027-08-13', approx: false,
+        text: { en: 'Aug 11–13, 2027 · Denver', zh: '2027.8.11–13 · 丹佛' },
+        venue: { en: 'Hyatt Regency Denver at Colorado Convention Center, CO', zh: '美国科罗拉多州丹佛凯悦会展中心' }
+      },
+      notes: {
+        en: 'All deadlines 23:59 AoE. Mandatory paper registration 1 week prior.',
+        zh: '全部截稿时间为 23:59 AoE，需提前 1 周完成强制论文注册。'
+      }
+    },
+    {
+      id: 'iccv', name: 'ICCV',
+      fullName: { en: 'IEEE/CVF International Conference on Computer Vision · 2027', zh: '国际计算机视觉大会（ICCV 2027）' },
+      edition: '2027', domain: 'iccv.thecvf.com', url: 'https://iccv.thecvf.com/Conferences/2027',
+      tier: 'T2', ccf: 'CCF A', area: 'CV', sortDoy: 66,
+      cycles: [{
+        label: { en: 'Main', zh: '主会' },
+        deadline: '2027-03-07', deadlineApprox: true, deadlineText: { en: '~Mar 7', zh: '~3月7日' },
+        decision: '2027-06-25', decisionApprox: true, decisionText: { en: '~Jun 25', zh: '~6月25日' },
+        abstract: { en: 'TBA (~early Mar 2027)', zh: '待官宣（预计 3 月初）' },
+        extra: { en: 'Workshop proposals due Feb 17, 2027.', zh: 'Workshop 提案截止 2027 年 2 月 17 日。' }
+      }],
+      meeting: {
+        start: '2027-10-02', end: '2027-10-08', approx: false,
+        text: { en: 'Oct 2–8, 2027 · Hong Kong', zh: '2027.10.2–8 · 香港（奇数年）' },
+        venue: { en: 'HKCEC, Hong Kong · Odd years · Main Oct 5–7', zh: '香港会议展览中心（HKCEC）· 研讨会 10/3–4，主会 10/5–7' }
+      },
+      notes: {
+        en: 'Held in odd years (alternates with ECCV). Venue & dates confirmed; paper deadline estimated from ICCV 2025.',
+        zh: '奇数年举办（偶数年为 ECCV）。会期与香港会展中心已官宣，截稿日期按 2025 届推算。'
+      }
+    },
+    {
+      id: 'acmmm', name: 'ACM MM',
+      fullName: { en: 'ACM International Conference on Multimedia · 2027', zh: 'ACM 多媒体大会（ACM MM 2027）' },
+      edition: '2027', domain: '2027.acmmm.org', url: 'https://2027.acmmm.org/',
+      tier: 'T3', ccf: 'CCF A', area: 'CV', sortDoy: 91,
+      cycles: [{
+        label: { en: 'Main', zh: '主会' },
+        deadline: '2027-04-01', deadlineApprox: true, deadlineText: { en: '~Apr 1', zh: '~4月1日' },
+        decision: '2027-07-09', decisionApprox: true, decisionText: { en: '~Jul 9', zh: '~7月9日' },
+        abstract: { en: 'TBA (~late Mar 2027)', zh: '待官宣（预计 3 月底）' },
+        extra: { en: 'Estimated from 2026 schedule (Apr 1 DDL, Jul 9 decision).', zh: '按 2026 届实际节点（4/1 截稿、7/9 放榜）推算。' }
+      }],
+      meeting: {
+        start: '2027-11-08', end: '2027-11-12', approx: false,
+        text: { en: 'Nov 8–12, 2027 · Hong Kong', zh: '2027.11.8–12 · 香港' },
+        venue: { en: 'AsiaWorld-Expo, Hong Kong SAR', zh: '香港亚洲国际博览馆（AsiaWorld-Expo）' }
+      },
+      notes: {
+        en: '2027 conference dates & venue confirmed; paper submission schedule TBA.',
+        zh: '2027 会期（11/8–12）与香港场馆已官宣，论文截稿时间待公布。'
+      }
+    },
+    {
+      id: 'neurips', name: 'NeurIPS',
+      fullName: { en: 'Neural Information Processing Systems · 2026', zh: '神经信息处理系统大会（NeurIPS 2026）' },
+      edition: '2026', domain: 'neurips.cc', url: 'https://neurips.cc/Conferences/2026',
+      tier: 'T1', ccf: 'CCF A', area: 'ML', sortDoy: 126,
+      cycles: [{
+        label: { en: 'Main', zh: '主会' },
+        deadline: '2026-05-06', deadlineApprox: false, deadlineText: { en: 'May 6', zh: '5月6日' },
+        decision: '2026-09-24', decisionApprox: false, decisionText: { en: 'Sep 24', zh: '9月24日' },
+        abstract: { en: 'May 4, 2026 (2 days prior, AoE)', zh: '2026年5月4日（仅提前 2 天）' },
+        extra: { en: 'NeurIPS 2027 is slated for Europe (city & dates TBA).', zh: '下届 NeurIPS 2027 预计在欧洲举办（城市待定）。' }
+      }],
+      meeting: {
+        start: '2026-12-06', end: '2026-12-13', approx: false,
+        text: { en: 'Dec 6–13, 2026 · Sydney, Atlanta, Paris', zh: '2026.12.6–13 · 悉尼 / 亚特兰大 / 巴黎' },
+        venue: { en: 'Sydney main (Dec 6–12) · Atlanta & Paris hubs (Dec 9–13)', zh: '悉尼主会场（12/6–12）· 亚特兰大与巴黎分会场（12/9–13）' }
+      },
+      notes: {
+        en: 'Multi-hub 2026 edition across Sydney, Atlanta, and Paris.',
+        zh: '2026 采用三地联动会场：悉尼为主会场，亚特兰大与巴黎为卫星会场。'
+      }
+    },
+    {
+      id: 'ndss', name: 'NDSS',
+      fullName: { en: 'Network and Distributed System Security Symposium · 2027', zh: '网络与分布式系统安全研讨会（NDSS 2027）' },
+      edition: '2027', domain: 'ndss-symposium.org', url: 'https://www.ndss-symposium.org/ndss2027/',
+      tier: 'T2', ccf: 'CCF A', area: 'Sec', sortDoy: 126.5,
+      cycles: [
+        {
+          label: { en: 'Summer', zh: '夏季轮' },
+          deadline: '2026-05-06', deadlineApprox: false, deadlineText: { en: 'May 6', zh: '5月6日' },
+          decision: '2026-07-29', decisionApprox: false, decisionText: { en: 'Jul 29', zh: '7月29日' },
+          abstract: { en: 'Same-day submission (AoE)', zh: '当日直接提交（AoE）' },
+          extra: { en: 'Summer cycle decisions released Jul 29, 2026.', zh: '夏季轮已于 7 月 29 日放榜。' }
+        },
+        {
+          label: { en: 'Fall', zh: '秋季轮' },
+          deadline: '2026-08-19', deadlineApprox: false, deadlineText: { en: 'Aug 19', zh: '8月19日' },
+          decision: '2026-11-24', decisionApprox: false, decisionText: { en: 'Nov 24', zh: '11月24日' },
+          abstract: { en: 'CFP opened Aug 15, 2026', zh: '8月15日开放提交' },
+          extra: { en: 'Poster due Jan 8; Early registration Jan 15, 2027.', zh: 'Poster 截止 1/8，早鸟注册截止 1/15。' }
+        }
+      ],
+      meeting: {
+        start: '2027-03-22', end: '2027-03-26', approx: false,
+        text: { en: 'Mar 22–26, 2027 · Seoul', zh: '2027.3.22–26 · 首尔' },
+        venue: { en: 'Grand InterContinental Seoul Parnas · Main Mar 23–25', zh: '韩国首尔洲际酒店 · 主会 3/23–25' }
+      },
+      notes: {
+        en: 'Both 2027 submission cycles have concluded.',
+        zh: '2027 届夏秋两轮审稿均已放榜，进入会前准备期。'
+      }
+    },
+    {
+      id: 'emnlp', name: 'EMNLP',
+      fullName: { en: 'Empirical Methods in Natural Language Processing · 2027', zh: '自然语言处理实证方法大会（EMNLP 2027）' },
+      edition: '2027', domain: '2027.emnlp.org', url: 'https://2027.emnlp.org/',
+      tier: 'T2', ccf: 'CCF B', area: 'NLP', sortDoy: 145,
+      cycles: [{
+        label: { en: 'ARR May', zh: 'ARR 5月轮' },
+        deadline: '2027-05-25', deadlineApprox: true, deadlineText: { en: '~May 25 (ARR)', zh: '~5月25日 (ARR)' },
+        decision: '2027-08-20', decisionApprox: true, decisionText: { en: '~Aug 20', zh: '~8月20日' },
+        abstract: { en: 'No separate abstract (ARR)', zh: '随 ARR 直接提交' },
+        extra: { en: 'Estimated from 2026 cycle (May 25 ARR → Aug 20 decision).', zh: '按 2026 届（5/25 ARR 截稿、8/20 放榜）推算。' }
+      }],
+      meeting: {
+        start: '2027-10-24', end: '2027-10-29', approx: true,
+        text: { en: '~Oct 2027 · TBA', zh: '~2027年10月 · 地点待定' },
+        venue: { en: '2027 location TBA (2026 held in Budapest)', zh: '2027 地点待官宣（2026 届在布达佩斯）' }
+      },
+      notes: {
+        en: 'Uses ACL Rolling Review (ARR). 2027 official timeline and city TBA.',
+        zh: '采用 ARR 滚动审稿，2027 届官方时间与城市待公布。'
+      }
+    },
+    {
+      id: 'sp', name: 'S&P',
+      fullName: { en: 'IEEE Symposium on Security and Privacy · 2027', zh: 'IEEE 安全与隐私研讨会（IEEE S&P 2027）' },
+      edition: '2027', domain: 'sp2027.ieee-security.org', url: 'https://sp2027.ieee-security.org/',
+      tier: 'T2', ccf: 'CCF A', area: 'Sec', sortDoy: 162,
+      cycles: [
+        {
+          label: { en: 'Cycle 1', zh: '第1轮' },
+          deadline: '2026-06-11', deadlineApprox: false, deadlineText: { en: 'Jun 11', zh: '6月11日' },
+          decision: '2026-09-11', decisionApprox: false, decisionText: { en: 'Sep 11', zh: '9月11日' },
+          abstract: { en: 'Jun 4, 2026 (AoE)', zh: '2026年6月4日（AoE）' },
+          extra: { en: 'Rebuttal Aug 27; decisions Sep 11, 2026.', zh: '已于 2026 年 9 月 11 日放榜。' }
+        },
+        {
+          label: { en: 'Cycle 2', zh: '第2轮' },
+          deadline: '2026-11-17', deadlineApprox: false, deadlineText: { en: 'Nov 17', zh: '11月17日' },
+          decision: '2027-03-05', decisionApprox: false, decisionText: { en: 'Mar 5', zh: '3月5日' },
+          abstract: { en: 'Nov 10, 2026 (AoE)', zh: '2026年11月10日（AoE）' },
+          extra: { en: 'Rebuttal Feb 16; decisions Mar 5, 2027.', zh: 'Rebuttal 2027 年 2 月 16 日；3 月 5 日放榜。' }
+        }
+      ],
+      meeting: {
+        start: '2027-05-17', end: '2027-05-19', approx: false,
+        text: { en: 'May 17–19, 2027 · Montréal', zh: '2027.5.17–19 · 蒙特利尔' },
+        venue: { en: 'Le Centre Sheraton Montreal · Workshops May 20', zh: '加拿大蒙特利尔喜来登中心 · 研讨会 5/20' }
+      },
+      notes: {
+        en: 'Two-cycle model. Cycle 2 rebuttal opens Feb 16, 2027.',
+        zh: '双轮投稿制，第 2 轮目前正在审稿中，2027 年 2 月 16 日进入 Rebuttal。'
+      }
+    },
+    {
+      id: 'aaai', name: 'AAAI',
+      fullName: { en: 'AAAI Conference on Artificial Intelligence · 2027', zh: '美国人工智能协会年会（AAAI-27）' },
+      edition: '2027', domain: 'aaai.org', url: 'https://aaai.org/conference/aaai/aaai-27/',
+      tier: 'T3', ccf: 'CCF A', area: 'ML', sortDoy: 209,
+      cycles: [{
+        label: { en: 'Main', zh: '主会' },
+        deadline: '2026-07-28', deadlineApprox: false, deadlineText: { en: 'Jul 28', zh: '7月28日' },
+        decision: '2026-11-30', decisionApprox: false, decisionText: { en: 'Nov 30', zh: '11月30日' },
+        abstract: { en: 'Jul 21, 2026 (Supp Jul 31)', zh: '2026年7月21日（补充材料 7/31）' },
+        extra: { en: 'Phase 1 Sep 24; Feedback Oct 24–31; Camera-ready Dec 14.', zh: '9/24 一阶段拒稿；10/24–31 反馈；终稿 12 月 14 日截止。' }
+      }],
+      meeting: {
+        start: '2027-02-16', end: '2027-02-23', approx: false,
+        text: { en: 'Feb 16–23, 2027 · Montréal', zh: '2027.2.16–23 · 蒙特利尔' },
+        venue: { en: 'Palais des congrès de Montréal, Canada', zh: '加拿大蒙特利尔会议宫' }
+      },
+      notes: {
+        en: 'Decisions released Nov 30, 2026. Camera-ready due Dec 14, 2026.',
+        zh: '已于 11 月 30 日放榜，录用论文终稿截止 12 月 14 日。'
+      }
+    },
+    {
+      id: 'iclr', name: 'ICLR',
+      fullName: { en: 'International Conference on Learning Representations · 2027', zh: '国际学习表征大会（ICLR 2027）' },
+      edition: '2027', domain: 'iclr.cc', url: 'https://iclr.cc/Conferences/2027',
+      tier: 'T1', ccf: 'CCF A', area: 'ML', sortDoy: 268,
+      cycles: [{
+        label: { en: 'Main', zh: '主会' },
+        deadline: '2026-09-25', deadlineApprox: false, deadlineText: { en: 'Sep 25', zh: '9月25日' },
+        decision: '2026-12-16', decisionApprox: false, decisionText: { en: 'Dec 16', zh: '12月16日' },
+        abstract: { en: 'Sep 18, 2026 (AoE)', zh: '2026年9月18日（AoE）' },
+        extra: { en: 'Reviews Nov 5; Discussion Nov 5–18; Final Dec 16, 2026.', zh: '11/5 出分，11/5–18 讨论期，12 月 16 日公布最终录用结果。' }
+      }],
+      meeting: {
+        start: '2027-04-26', end: '2027-04-30', approx: false,
+        text: { en: 'Apr 26–30, 2027 · San Francisco', zh: '2027.4.26–30 · 旧金山' },
+        venue: { en: 'Moscone Center, San Francisco · Main Apr 26–28, Workshops Apr 29–30', zh: '美国旧金山 Moscone 中心 · 主会 4/26–28，研讨会 4/29–30' }
+      },
+      notes: {
+        en: 'CCF A (2026 7th ed.). Final decisions release Dec 16, 2026.',
+        zh: '2026 第七版 CCF 目录已晋升为 A 类；讨论期已结束，等待 12 月 16 日放榜。'
+      }
+    },
+    {
+      id: 'naacl', name: 'NAACL',
+      fullName: { en: 'Nations of the Americas Chapter of the ACL · 2027', zh: '美洲计算语言学学会年会（NAACL 2027）' },
+      edition: '2027', domain: '2027.naacl.org', url: 'https://2027.naacl.org/',
+      tier: 'T3', ccf: 'CCF B', area: 'NLP', sortDoy: 285,
+      cycles: [{
+        label: { en: 'ARR Oct', zh: 'ARR 10月轮' },
+        deadline: '2026-10-12', deadlineApprox: false, deadlineText: { en: 'Oct 12 (ARR)', zh: '10月12日 (ARR)' },
+        decision: '2027-02-10', decisionApprox: false, decisionText: { en: 'Feb 10', zh: '2月10日' },
+        abstract: { en: 'No separate abstract (ARR)', zh: '随 ARR 直接提交' },
+        extra: { en: 'Meta-reviews Dec 18; Commit Dec 23; Camera-ready Mar 3.', zh: '12/18 出 Meta-review，12/23 前 commit，终稿 3 月 3 日截止。' }
+      }],
+      meeting: {
+        start: '2027-06-01', end: '2027-06-05', approx: false,
+        text: { en: 'Jun 1–5, 2027 · San Francisco', zh: '2027.6.1–5 · 旧金山' },
+        venue: { en: 'San Francisco, CA', zh: '美国旧金山' }
+      },
+      notes: {
+        en: 'Uses ARR October 2026 cycle. Watch Dec 18 meta-reviews and Dec 23 commitment.',
+        zh: '对应 2026 年 10 月 ARR 周期，留意 12 月 18 日 Meta-review 与 12 月 23 日 commit 截止。'
+      }
+    },
+    {
+      id: 'www', name: 'WWW',
+      fullName: { en: 'The Web Conference · 2027', zh: '万维网大会（WWW / TheWebConf 2027）' },
+      edition: '2027', domain: 'www2027.thewebconf.org', url: 'https://www2027.thewebconf.org/',
+      tier: 'T3', ccf: 'CCF A', area: 'Web', sortDoy: 298,
+      cycles: [{
+        label: { en: 'Research', zh: '研究轨' },
+        deadline: '2026-10-25', deadlineApprox: false, deadlineText: { en: 'Oct 25', zh: '10月25日' },
+        decision: '2027-01-04', decisionApprox: false, decisionText: { en: 'Jan 4', zh: '1月4日' },
+        abstract: { en: 'Oct 18, 2026 (AoE)', zh: '2026年10月18日（AoE）' },
+        extra: { en: 'Reviews Dec 15; Rebuttal Dec 15–20; Camera-ready Jan 31.', zh: '12/15 出分，12/15–20 Rebuttal，终稿 1 月 31 日截止。' }
+      }],
+      meeting: {
+        start: '2027-05-10', end: '2027-05-14', approx: false,
+        text: { en: 'May 10–14, 2027 · Dublin', zh: '2027.5.10–14 · 都柏林' },
+        venue: { en: 'Dublin Royal Convention Centre · Main May 12–14', zh: '爱尔兰都柏林皇家会展中心 · 主会 5/12–14' }
+      },
+      notes: {
+        en: 'Reviews release Dec 15 with rebuttal window Dec 15–20, 2026.',
+        zh: '审稿中，12 月 15 日出初审意见并开启 5 天 Rebuttal（12/15–20）。'
+      }
+    },
+    {
+      id: 'cvpr', name: 'CVPR',
+      fullName: { en: 'IEEE/CVF Computer Vision and Pattern Recognition · 2027', zh: '计算机视觉与模式识别大会（CVPR 2027）' },
+      edition: '2027', domain: 'cvpr.thecvf.com', url: 'https://cvpr.thecvf.com/Conferences/2027',
+      tier: 'T2', ccf: 'CCF A', area: 'CV', sortDoy: 320,
+      cycles: [{
+        label: { en: 'Main', zh: '主会' },
+        deadline: '2026-11-16', deadlineApprox: false, deadlineText: { en: 'Nov 16', zh: '11月16日' },
+        decision: '2027-02-25', decisionApprox: false, decisionText: { en: 'Feb 25', zh: '2月25日' },
+        abstract: { en: 'Registration Nov 10; Supp Nov 23 (AoE)', zh: '注册 11/10；补充材料 11/23（AoE）' },
+        extra: { en: 'Reviews & rebuttal Jan 25–Feb 1; Acceptance Feb 25, 2027.', zh: '2027 年 1/25–2/1 审稿与 Rebuttal，2 月 25 日放榜。' }
+      }],
+      meeting: {
+        start: '2027-06-20', end: '2027-06-25', approx: false,
+        text: { en: 'Jun 20–25, 2027 · Seattle', zh: '2027.6.20–25 · 西雅图' },
+        venue: { en: 'Seattle, WA · Workshops Jun 20–21, Main Jun 22–24/25', zh: '美国西雅图 · 研讨会 6/20–21，主会 6/22–24/25' }
+      },
+      notes: {
+        en: 'Reviews release Jan 25 with rebuttal due Feb 1, 2027.',
+        zh: '审稿中，2027 年 1 月 25 日出分，2 月 1 日截止 Rebuttal。'
+      }
+    }
+  ];
+
+  // Date helpers
+  function parseISO(str) {
+    const [y, m, d] = str.split('-').map(Number);
+    return new Date(y, m - 1, d, 12, 0, 0);
+  }
+  function toISO(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+  function formatShort(date, lang) {
+    return lang === 'zh'
+      ? `${date.getMonth() + 1}月${date.getDate()}日`
+      : `${MONTHS_EN[date.getMonth()]} ${date.getDate()}`;
+  }
+  function diffDays(a, b) {
+    return Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000);
+  }
+  function dateToDoy(date) {
+    const m = date.getMonth();
+    return MONTH_START_DOY[m] + (Math.min(date.getDate(), MONTH_DAYS[m]) - 1);
+  }
+  function doyToPct(doy) { return (doy / 365) * 100; }
+
+  // App state
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('embed') === '1' || params.get('embed') === 'true') {
+    document.body.classList.add('is-embed');
+  }
+  const realToday = new Date();
+  let currentDate = new Date(realToday.getFullYear(), realToday.getMonth(), realToday.getDate(), 12, 0, 0);
+  let lang = params.get('lang') === 'en' ? 'en' : 'zh';
+  let activeArea = 'all', activeTier = 'all', activePhase = 'all', activeSort = 'month';
+  let showMeetingsOnTrack = params.get('meetings') === '1';
+  let expandedId = null;
+
+  // DOM
+  const pageTitle = document.getElementById('pageTitle');
+  const pageSub = document.getElementById('pageSub');
+  const colVenue = document.getElementById('colVenue');
+  const colState = document.getElementById('colState');
+  const headLegend = document.getElementById('headLegend');
+  const footerBar = document.getElementById('footerBar');
+  const datePicker = document.getElementById('datePicker');
+  const resetTodayBtn = document.getElementById('resetToday');
+  const telemetry = document.getElementById('telemetry');
+  const monthLabels = document.getElementById('monthLabels');
+  const gridlinesTrack = document.getElementById('gridlinesTrack');
+  const nowTrack = document.getElementById('nowTrack');
+  const rowsContainer = document.getElementById('rowsContainer');
+  const areaFilters = document.getElementById('areaFilters');
+  const tierFilters = document.getElementById('tierFilters');
+  const phaseFilters = document.getElementById('phaseFilters');
+  const toggleMeetingBtn = document.getElementById('toggleMeeting');
+  const sortSelect = document.getElementById('sortSelect');
+  const tooltip = document.getElementById('tooltip');
+
+  datePicker.value = toISO(currentDate);
+
+  function evaluateConfState(conf, now) {
+    const t = I18N[lang];
+    const mtgStart = parseISO(conf.meeting.start);
+    const mtgEnd = parseISO(conf.meeting.end);
+
+    const cycleStates = conf.cycles.map((c, idx) => {
+      const ddl = parseISO(c.deadline);
+      const dec = parseISO(c.decision);
+      const daysToDdl = diffDays(now, ddl);
+      const daysToDec = diffDays(now, dec);
+      const daysToMtg = diffDays(now, mtgStart);
+      let phase = 'done';
+      if (daysToDdl >= 0) phase = 'before-ddl';
+      else if (daysToDec >= 0) phase = 'review';
+      else if (diffDays(now, mtgEnd) >= 0) phase = daysToMtg <= 0 ? 'live' : 'pre-mtg';
+      return { idx, cycle: c, ddl, dec, daysToDdl, daysToDec, daysToMtg, phase };
+    });
+
+    const daysToMtgStart = diffDays(now, mtgStart);
+    const daysToMtgEnd = diffDays(now, mtgEnd);
+    const upcomingDdls = cycleStates.filter(cs => cs.daysToDdl >= 0).sort((a,b) => a.daysToDdl - b.daysToDdl);
+    const activeReviews = cycleStates.filter(cs => cs.phase === 'review').sort((a,b) => a.daysToDec - b.daysToDec);
+    const preMtgs = cycleStates.filter(cs => cs.phase === 'pre-mtg');
+
+    let primaryPhase = 'idle', label = t.ended, dotColor = null, subText = '', isMuted = true;
+    let activePriority = 4;
+    const nextDdlDays = upcomingDdls.length ? upcomingDdls[0].daysToDdl : Infinity;
+
+    if (daysToMtgStart <= 0 && daysToMtgEnd >= 0) {
+      primaryPhase = 'live'; label = t.liveNow; dotColor = '#30D158';
+      subText = t.until(formatShort(mtgEnd, lang)); isMuted = false; activePriority = 0;
+    } else if (upcomingDdls.length && upcomingDdls[0].daysToDdl <= 30) {
+      const u = upcomingDdls[0];
+      primaryPhase = 'upcoming-ddl';
+      label = u.daysToDdl === 0 ? t.ddlToday : t.ddlIn(u.daysToDdl);
+      dotColor = '#3B9EFF';
+      subText = `${conf.cycles.length > 1 ? u.cycle.label[lang] + ' · ' : ''}${u.cycle.deadlineText[lang]}`;
+      isMuted = false; activePriority = 1;
+    } else if (activeReviews.length) {
+      const r = activeReviews[0];
+      primaryPhase = 'review';
+      label = r.daysToDec === 0 ? t.decToday : (r.daysToDec === 1 ? t.decTomorrow : t.inRev(r.daysToDec));
+      dotColor = '#FF453A';
+      subText = `${conf.cycles.length > 1 ? r.cycle.label[lang] + ' · ' : ''}${t.notify(r.cycle.decisionText[lang])}`;
+      if (upcomingDdls.length && upcomingDdls[0].daysToDdl <= 65) {
+        subText = t.alsoDdl(upcomingDdls[0].cycle.label[lang], upcomingDdls[0].daysToDdl);
+      }
+      isMuted = false; activePriority = 2;
+    } else if (upcomingDdls.length && upcomingDdls[0].daysToDdl <= 60) {
+      const u = upcomingDdls[0];
+      primaryPhase = 'upcoming-ddl';
+      label = t.ddlIn(u.daysToDdl);
+      dotColor = '#3B9EFF';
+      subText = `${conf.cycles.length > 1 ? u.cycle.label[lang] + ' · ' : ''}${u.cycle.deadlineText[lang]}`;
+      isMuted = false; activePriority = 2.5;
+    } else if (preMtgs.length) {
+      primaryPhase = 'pre-mtg';
+      label = daysToMtgStart <= 14 ? t.mtgIn(daysToMtgStart) : t.preMtg(daysToMtgStart);
+      dotColor = '#64D2FF';
+      subText = formatShort(mtgStart, lang);
+      isMuted = daysToMtgStart > 14; activePriority = 3;
+    } else if (upcomingDdls.length) {
+      const u = upcomingDdls[0];
+      label = t.ddlIn(u.daysToDdl);
+      subText = u.cycle.deadlineText[lang];
+      activePriority = 4;
+    } else {
+      label = t.ended;
+      subText = formatShort(mtgEnd, lang);
+      activePriority = 5;
+    }
+
+    const matchesPhases = new Set([primaryPhase]);
+    if (upcomingDdls.length && upcomingDdls[0].daysToDdl <= 60) matchesPhases.add('upcoming-ddl');
+    if (activeReviews.length) matchesPhases.add('review');
+    if (preMtgs.length || (daysToMtgStart <= 0 && daysToMtgEnd >= 0)) matchesPhases.add('pre-mtg');
+
+    return { cycleStates, primaryPhase, matchesPhases, label, dotColor, subText, isMuted, activePriority, nextDdlDays, daysToMtgStart };
+  }
+
+  function renderChrome() {
+    const t = I18N[lang];
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    document.getElementById('langSwitch').querySelectorAll('.seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.lang === lang);
+    });
+    pageTitle.textContent = t.title;
+    pageSub.textContent = t.sub;
+    resetTodayBtn.textContent = t.today;
+    colVenue.textContent = t.colVenue;
+    colState.textContent = t.colState;
+
+    headLegend.innerHTML = `
+      <span class="legend-item"><svg width="8" height="8" viewBox="0 0 10 10"><polygon points="5,1 9,5 5,9 1,5" fill="#3B9EFF"/></svg>${t.ddl}</span>
+      <span class="legend-item"><svg width="8" height="8" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3.2" fill="#8E8E93"/></svg>${t.dec}</span>
+      <span class="legend-item"><svg width="10" height="6" viewBox="0 0 12 7"><rect x="0.5" y="1.5" width="11" height="4" rx="2" fill="#64D2FF" fill-opacity="0.85"/></svg>${t.mtg}</span>
+    `;
+
+    areaFilters.innerHTML = t.areas.map(([v, txt]) =>
+      `<button class="seg-btn ${activeArea === v ? 'active' : ''}" data-area="${v}">${txt}</button>`
+    ).join('');
+
+    tierFilters.innerHTML = t.tiers.map(([v, txt]) =>
+      `<button class="seg-btn ${activeTier === v ? 'active' : ''}" data-tier="${v}">${txt}</button>`
+    ).join('');
+
+    phaseFilters.innerHTML = t.phases.map(([v, txt]) =>
+      `<button class="seg-btn ${activePhase === v ? 'active' : ''}" data-phase="${v}">${txt}</button>`
+    ).join('');
+
+    toggleMeetingBtn.classList.toggle('active', showMeetingsOnTrack);
+    toggleMeetingBtn.setAttribute('aria-pressed', String(showMeetingsOnTrack));
+    toggleMeetingBtn.innerHTML = `<svg width="10" height="5" viewBox="0 0 12 5"><rect x="0" y="0.5" width="12" height="4" rx="2" fill="${showMeetingsOnTrack ? '#64D2FF' : 'rgba(255,255,255,0.28)'}"/></svg>${t.showMtg}`;
+
+    sortSelect.innerHTML = t.sorts.map(([v, txt]) =>
+      `<option value="${v}" ${activeSort === v ? 'selected' : ''}>${txt}</option>`
+    ).join('');
+
+    footerBar.innerHTML = `
+      <div class="legend-line">
+        <span class="legend-item">
+          <svg width="26" height="10" viewBox="0 0 28 10">
+            <line x1="5" y1="5" x2="23" y2="5" stroke="rgba(245,245,247,0.45)" stroke-width="3" stroke-linecap="round"/>
+            <polygon points="5,1.5 8.5,5 5,8.5 1.5,5" fill="#3B9EFF"/>
+            <circle cx="23" cy="5" r="2.5" fill="#A1A1A6"/>
+          </svg>
+          ${t.barLegend}
+        </span>
+        <span class="legend-item">
+          <svg width="22" height="10" viewBox="0 0 24 10">
+            <line x1="5" y1="5" x2="19" y2="5" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" stroke-dasharray="2.5 2.5"/>
+            <polygon points="5,1.8 8.2,5 5,8.2 1.8,5" fill="#18181B" stroke="#3B9EFF" stroke-width="1.2"/>
+            <circle cx="19" cy="5" r="2.4" fill="#18181B" stroke="#8E8E93" stroke-width="1.2"/>
+          </svg>
+          ${t.estLegend}
+        </span>
+        <span class="legend-item">
+          <svg width="7" height="9" viewBox="0 0 8 10"><polygon points="1,2 7,5 1,8" fill="rgba(255,255,255,0.35)"/></svg>
+          ${t.wrapLegend}
+        </span>
+        <span>${t.arrLegend}</span>
+      </div>
+      <div class="journals">
+        <span>${t.journalsLbl}</span>
+        <a href="https://www.computer.org/csdl/journal/tp" target="_blank" rel="noopener">TPAMI</a>
+        <a href="https://link.springer.com/journal/11263" target="_blank" rel="noopener">IJCV</a>
+        <a href="https://www.jmlr.org/" target="_blank" rel="noopener">JMLR</a>
+      </div>
+    `;
+  }
+
+  function renderGridlines() {
+    let html = '';
+    for (let i = 0; i <= 12; i++) {
+      const doy = i < 12 ? MONTH_START_DOY[i] : 365;
+      html += `<div class="gridline-v" style="left:${doyToPct(doy).toFixed(4)}%"></div>`;
+    }
+    gridlinesTrack.innerHTML = html;
+  }
+
+  function renderMonthHeader() {
+    const months = lang === 'zh' ? MONTHS_ZH : MONTHS_EN;
+    const curMonth = currentDate.getMonth();
+    monthLabels.innerHTML = months.map((m, i) => {
+      const w = (MONTH_DAYS[i] / 365) * 100;
+      return `<div class="month-cell ${i === curMonth ? 'is-now' : ''}" style="width:${w.toFixed(4)}%">${m}</div>`;
+    }).join('');
+  }
+
+  function renderNowNeedle() {
+    const nowPct = doyToPct(dateToDoy(currentDate));
+    const tag = lang === 'zh'
+      ? `${currentDate.getMonth() + 1}/${currentDate.getDate()}`
+      : `${MONTHS_EN[currentDate.getMonth()]} ${currentDate.getDate()}`;
+    nowTrack.innerHTML = `
+      <div class="now-pill" style="left:${nowPct.toFixed(4)}%">${tag}</div>
+      <div class="now-line" style="left:${nowPct.toFixed(4)}%"></div>
+    `;
+  }
+
+  function renderTelemetry(evaluated) {
+    const t = I18N[lang];
+    const ddls = [], decs = [], mtgs = [];
+    for (const { conf, state } of evaluated) {
+      for (const cs of state.cycleStates) {
+        if (cs.daysToDdl >= 0) ddls.push({ conf, cs, days: cs.daysToDdl });
+        if (cs.phase === 'review') decs.push({ conf, cs, days: cs.daysToDec });
+      }
+      if (state.daysToMtgStart >= -6 && diffDays(currentDate, parseISO(conf.meeting.end)) >= 0) {
+        mtgs.push({ conf, days: state.daysToMtgStart });
+      }
+    }
+    ddls.sort((a,b) => a.days - b.days);
+    decs.sort((a,b) => a.days - b.days);
+    mtgs.sort((a,b) => a.days - b.days);
+
+    const revCount = evaluated.filter(x => x.state.matchesPhases.has('review')).length;
+    const d1 = ddls[0], dec1 = decs[0], m1 = mtgs[0];
+
+    telemetry.innerHTML = `
+      <span class="tele-item">
+        <span class="tele-key">${t.teleReviewing}</span>
+        <span class="tele-val">${t.teleCount(revCount)}</span>
+      </span>
+      <span class="tele-item">
+        <span class="tele-key">${t.teleNextDdl}</span>
+        <span class="tele-val">${d1 ? `${d1.conf.name} · ${d1.cs.cycle.deadlineText[lang]}` : '—'}</span>
+        ${d1 ? `<span class="tele-meta">${t.inDays(d1.days)}</span>` : ''}
+      </span>
+      <span class="tele-item">
+        <span class="tele-key">${t.teleNextDec}</span>
+        <span class="tele-val">${dec1 ? `${dec1.conf.name} · ${dec1.cs.cycle.decisionText[lang]}` : '—'}</span>
+        ${dec1 ? `<span class="tele-meta">${t.inDays(dec1.days)}</span>` : ''}
+      </span>
+      <span class="tele-item">
+        <span class="tele-key">${t.teleNextMtg}</span>
+        <span class="tele-val">${m1 ? m1.conf.name : '—'}</span>
+        ${m1 ? `<span class="tele-meta">${m1.days <= 0 ? t.liveNow : t.inDays(m1.days)}</span>` : ''}
+      </span>
+    `;
+  }
+
+  // Clean single-track SVG: ONLY Deadline -> Decision review capsules (+ optional slim horizontal meeting bar)
+  function buildRowSvg(conf, state, nowDoy, trackW) {
+    const W = Math.max(trackW, 390), H = 46;
+    const y = 23;
+    const toX = (doy) => (doy / 365) * W;
+    const nowX = toX(nowDoy);
+    const surface = document.body.classList.contains('is-embed') ? '#191919' : '#18181B';
+
+    let barsSvg = '', marksSvg = '', crossSvg = '';
+
+    // Helper: draw horizontal review span (handles Dec->Jan wrap cleanly)
+    function drawSpan(x1, x2, stroke, width, dash, arrowColor) {
+      const dashAttr = dash ? 'stroke-dasharray="3 3"' : '';
+      if (x2 >= x1) {
+        return `<line x1="${x1.toFixed(2)}" y1="${y}" x2="${x2.toFixed(2)}" y2="${y}" stroke="${stroke}" stroke-width="${width}" ${dashAttr} stroke-linecap="round"/>`;
+      }
+      const af = arrowColor || stroke;
+      return `
+        <line x1="${x1.toFixed(2)}" y1="${y}" x2="${(W - 6).toFixed(2)}" y2="${y}" stroke="${stroke}" stroke-width="${width}" ${dashAttr} stroke-linecap="round"/>
+        <polygon points="${(W - 6).toFixed(2)},${(y - 2.8).toFixed(1)} ${(W - 0.5).toFixed(2)},${y} ${(W - 6).toFixed(2)},${(y + 2.8).toFixed(1)}" fill="${af}"/>
+        <line x1="1" y1="${y}" x2="${x2.toFixed(2)}" y2="${y}" stroke="${stroke}" stroke-width="${width}" ${dashAttr} stroke-linecap="round"/>
+      `;
+    }
+
+    // Optional slim horizontal meeting bar (NEVER taller than wide!)
+    if (showMeetingsOnTrack) {
+      const mtgStartDate = parseISO(conf.meeting.start);
+      const mtgEndDate = parseISO(conf.meeting.end);
+      const mtgStartX = toX(dateToDoy(mtgStartDate));
+      const mtgDays = Math.max(1, diffDays(mtgStartDate, mtgEndDate) + 1);
+      const mtgW = Math.max(10, (mtgDays / 365) * W);
+      const isLive = state.primaryPhase === 'live';
+
+      // Check if meeting sits near a review span (e.g. KDD Aug 1–5 inside Jul 26–Nov 14): place cleanly at y + 10
+      const overlapsReview = state.cycleStates.some(cs => {
+        const d1 = dateToDoy(cs.ddl), d2 = dateToDoy(cs.dec), dm = dateToDoy(mtgStartDate);
+        return d2 >= d1 ? (dm >= d1 - 6 && dm <= d2 + 6) : (dm >= d1 - 6 || dm <= d2 + 6);
+      });
+      const pillH = 4;
+      const pillY = overlapsReview ? (y + 9) : (y - pillH / 2);
+      const pillFill = conf.meeting.approx ? surface : (isLive ? '#30D158' : '#64D2FF');
+      const pillStroke = conf.meeting.approx ? '#64D2FF' : 'none';
+
+      barsSvg += `<rect x="${mtgStartX.toFixed(2)}" y="${pillY.toFixed(1)}" width="${mtgW.toFixed(2)}" height="${pillH}" rx="2"
+        fill="${pillFill}" fill-opacity="${conf.meeting.approx ? 1 : 0.82}" stroke="${pillStroke}" stroke-width="1.2"/>`;
+    }
+
+    state.cycleStates.forEach((cs) => {
+      const ddlX = toX(dateToDoy(cs.ddl));
+      const decX = toX(dateToDoy(cs.dec));
+      const isRev = cs.phase === 'review';
+      const isApprox = cs.cycle.deadlineApprox || cs.cycle.decisionApprox;
+
+      if (isRev) {
+        // Base full review capsule (soft)
+        barsSvg += drawSpan(ddlX, decX, 'rgba(255, 255, 255, 0.22)', 4.2, false, 'rgba(255, 255, 255, 0.45)');
+        // Elapsed review progress up to today (bright crisp)
+        barsSvg += drawSpan(ddlX, nowX, 'rgba(245, 245, 247, 0.78)', 4.2, false, 'rgba(245, 245, 247, 0.85)');
+        // Crisp red intersection dot on today's line
+        crossSvg += `
+          <circle cx="${nowX.toFixed(2)}" cy="${y}" r="5.5" fill="rgba(255, 69, 58, 0.22)"/>
+          <circle cx="${nowX.toFixed(2)}" cy="${y}" r="2.6" fill="#FF453A" stroke="${surface}" stroke-width="1.3"/>
+        `;
+      } else if (isApprox) {
+        barsSvg += drawSpan(ddlX, decX, 'rgba(255, 255, 255, 0.17)', 1.5, true, 'rgba(255, 255, 255, 0.26)');
+      } else {
+        // Calm, sleek review window bar
+        barsSvg += drawSpan(ddlX, decX, 'rgba(255, 255, 255, 0.14)', 3.6, false, 'rgba(255, 255, 255, 0.28)');
+      }
+
+      // Decision end dot
+      const decFill = cs.cycle.decisionApprox ? surface : (isRev ? '#D1D1D6' : '#8E8E93');
+      const decStroke = cs.cycle.decisionApprox ? '#8E8E93' : surface;
+      marksSvg += `<circle cx="${decX.toFixed(2)}" cy="${y}" r="3.2" fill="${decFill}" stroke="${decStroke}" stroke-width="1.4" paint-order="stroke"/>`;
+
+      // Deadline diamond (subtle halo if upcoming within 45d)
+      if (cs.daysToDdl >= 0 && cs.daysToDdl <= 45) {
+        marksSvg += `<polygon points="${ddlX.toFixed(2)},${y - 8} ${(ddlX + 8).toFixed(2)},${y} ${ddlX.toFixed(2)},${y + 8} ${(ddlX - 8).toFixed(2)},${y}" fill="rgba(59, 158, 255, 0.20)"/>`;
+      }
+      const ddlFill = cs.cycle.deadlineApprox ? surface : '#3B9EFF';
+      const ddlStroke = cs.cycle.deadlineApprox ? '#3B9EFF' : surface;
+      marksSvg += `<polygon points="${ddlX.toFixed(2)},${y - 4.4} ${(ddlX + 4.4).toFixed(2)},${y} ${ddlX.toFixed(2)},${y + 4.4} ${(ddlX - 4.4).toFixed(2)},${y}" fill="${ddlFill}" stroke="${ddlStroke}" stroke-width="1.4" paint-order="stroke"/>`;
+    });
+
+    return `<svg class="row-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${barsSvg}${marksSvg}${crossSvg}</svg>`;
+  }
+
+  function miniDiamond(approx) {
+    return approx
+      ? `<svg width="8" height="8" viewBox="0 0 10 10" style="flex-shrink:0"><polygon points="5,1.3 8.7,5 5,8.7 1.3,5" fill="#18181B" stroke="#3B9EFF" stroke-width="1.3"/></svg>`
+      : `<svg width="8" height="8" viewBox="0 0 10 10" style="flex-shrink:0"><polygon points="5,1 9,5 5,9 1,5" fill="#3B9EFF"/></svg>`;
+  }
+  function miniCircle(approx) {
+    return approx
+      ? `<svg width="8" height="8" viewBox="0 0 10 10" style="flex-shrink:0"><circle cx="5" cy="5" r="3" fill="#18181B" stroke="#8E8E93" stroke-width="1.3"/></svg>`
+      : `<svg width="8" height="8" viewBox="0 0 10 10" style="flex-shrink:0"><circle cx="5" cy="5" r="3.2" fill="#8E8E93"/></svg>`;
+  }
+  function miniPill(approx, live) {
+    if (approx) return `<svg width="10" height="5" viewBox="0 0 12 6" style="flex-shrink:0"><rect x="1" y="1" width="10" height="4" rx="2" fill="#18181B" stroke="#64D2FF" stroke-width="1.2"/></svg>`;
+    return `<svg width="10" height="5" viewBox="0 0 12 6" style="flex-shrink:0"><rect x="0.5" y="1" width="11" height="4" rx="2" fill="${live ? '#30D158' : '#64D2FF'}" fill-opacity="0.82"/></svg>`;
+  }
+
+  function renderAll() {
+    const t = I18N[lang];
+    resetTodayBtn.classList.toggle('visible', toISO(currentDate) !== toISO(realToday));
+    renderChrome();
+    renderMonthHeader();
+    renderNowNeedle();
+
+    const evaluated = CONFERENCES.map(conf => ({ conf, state: evaluateConfState(conf, currentDate) }));
+    renderTelemetry(evaluated);
+
+    let filtered = evaluated.filter(({ conf, state }) => {
+      if (activeArea !== 'all' && conf.area !== activeArea) return false;
+      if (activeTier !== 'all' && conf.tier !== activeTier) return false;
+      if (activePhase !== 'all' && !state.matchesPhases.has(activePhase)) return false;
+      return true;
+    });
+
+    const tierOrder = { T1: 1, T2: 2, T3: 3 };
+    if (activeSort === 'month') filtered.sort((a,b) => a.conf.sortDoy - b.conf.sortDoy);
+    else if (activeSort === 'next-ddl') filtered.sort((a,b) => a.state.nextDdlDays - b.state.nextDdlDays || a.conf.sortDoy - b.conf.sortDoy);
+    else if (activeSort === 'active-first') filtered.sort((a,b) => a.state.activePriority - b.state.activePriority || a.conf.sortDoy - b.conf.sortDoy);
+    else if (activeSort === 'tier') filtered.sort((a,b) => tierOrder[a.conf.tier] - tierOrder[b.conf.tier] || a.conf.sortDoy - b.conf.sortDoy);
+
+    const trackW = Math.round(gridlinesTrack.getBoundingClientRect().width) || 520;
+    const nowDoy = dateToDoy(currentDate);
+
+    if (!filtered.length) {
+      rowsContainer.innerHTML = `<div class="empty-state">${t.empty}</div>`;
+      return;
+    }
+
+    rowsContainer.innerHTML = filtered.map(({ conf, state }) => {
+      const ddlText = conf.cycles.map(c => c.deadlineText[lang]).join(' · ');
+      const decText = conf.cycles.map(c => c.decisionText[lang]).join(' · ');
+      const allDdlApprox = conf.cycles.every(c => c.deadlineApprox);
+      const allDecApprox = conf.cycles.every(c => c.decisionApprox);
+      const tierLabel = conf.ccf === 'CCF B' ? `${conf.tier} · CCF B` : conf.tier;
+      const isExpanded = expandedId === conf.id;
+      const isDimmed = state.primaryPhase === 'idle' && state.label === t.ended;
+
+      const detailCyclesHtml = conf.cycles.map(c => `
+        <li><strong>${c.label[lang]}：</strong>${c.deadlineText[lang]} → ${c.decisionText[lang]}</li>
+        <li style="color:var(--text-tertiary)">${t.abstractLbl}：${c.abstract[lang]}</li>
+        <li style="color:var(--text-tertiary)">${c.extra[lang]}</li>
+      `).join('');
+
+      return `
+        <div class="conf-row row-grid ${isExpanded ? 'is-expanded' : ''} ${isDimmed ? 'is-dimmed' : ''}" data-id="${conf.id}">
+          <div class="cell-venue">
+            <div class="venue-row-top">
+              <a class="venue-name" href="${conf.url}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${conf.name}</a>
+              <span class="venue-tier">${tierLabel}</span>
+            </div>
+            <a class="venue-domain" href="${conf.url}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${conf.domain}</a>
+          </div>
+
+          <div class="cell-timeline">
+            ${buildRowSvg(conf, state, nowDoy, trackW)}
+          </div>
+
+          <div class="cell-meta">
+            <div class="meta-top">
+              <span class="meta-ddl">${miniDiamond(allDdlApprox)}<span>${ddlText}</span></span>
+              <span class="meta-dec">${miniCircle(allDecApprox)}<span>${decText}</span></span>
+            </div>
+            <div class="meta-mtg">
+              ${miniPill(conf.meeting.approx, state.primaryPhase === 'live')}
+              <span>${conf.meeting.text[lang]}</span>
+            </div>
+          </div>
+
+          <div class="cell-state">
+            <span class="state-main ${state.isMuted ? 'is-muted' : ''}">
+              ${state.dotColor ? `<span class="state-dot" style="background:${state.dotColor}"></span>` : ''}
+              <span>${state.label}</span>
+            </span>
+            <span class="state-sub">${state.subText}</span>
+          </div>
+
+          <div class="row-detail" onclick="event.stopPropagation()">
+            <div class="detail-col">
+              <h4>${t.secSchedule}</h4>
+              <ul class="detail-list">${detailCyclesHtml}</ul>
+            </div>
+            <div class="detail-col">
+              <h4>${t.secVenue}</h4>
+              <ul class="detail-list">
+                <li><strong>${conf.fullName[lang]}</strong></li>
+                <li>${conf.meeting.venue[lang]}</li>
+                <li>${conf.tier} · ${conf.ccf}</li>
+              </ul>
+              <a class="detail-link" href="${conf.url}" target="_blank" rel="noopener">${t.officialSite}</a>
+            </div>
+            <div class="detail-col">
+              <h4>${t.secNotes}</h4>
+              <p style="line-height:1.58">${conf.notes[lang]}</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    bindRowEvents(evaluated);
+  }
+
+  function bindRowEvents(evaluated) {
+    const map = new Map(evaluated.map(x => [x.conf.id, x]));
+    rowsContainer.querySelectorAll('.conf-row').forEach(rowEl => {
+      const id = rowEl.dataset.id;
+      const item = map.get(id);
+      if (!item) return;
+
+      rowEl.addEventListener('click', () => {
+        expandedId = expandedId === id ? null : id;
+        renderAll();
+      });
+
+      const tlCell = rowEl.querySelector('.cell-timeline');
+      tlCell.addEventListener('mouseenter', (e) => showTooltip(e, item));
+      tlCell.addEventListener('mousemove', moveTooltip);
+      tlCell.addEventListener('mouseleave', hideTooltip);
+    });
+  }
+
+  function showTooltip(e, { conf, state }) {
+    const t = I18N[lang];
+    const cyclesHtml = state.cycleStates.map(cs => {
+      const days = cs.phase === 'before-ddl' ? cs.daysToDdl : cs.phase === 'review' ? cs.daysToDec : state.daysToMtgStart;
+      const statusTxt = t.ttPhases[cs.phase](days);
+      return `<div class="tt-row"><b>${cs.cycle.label[lang]}：</b>${cs.cycle.deadlineText[lang]} → ${cs.cycle.decisionText[lang]} <span style="color:var(--text-tertiary)">(${statusTxt})</span></div>`;
+    }).join('');
+
+    tooltip.innerHTML = `
+      <div class="tt-head">${conf.name} ${conf.edition} · ${conf.tier} (${conf.ccf})</div>
+      ${cyclesHtml}
+      <div class="tt-row"><b>${t.ttMtg}：</b>${conf.meeting.text[lang]}</div>
+      <div class="tt-foot">${formatShort(currentDate, lang)} · ${state.label}${state.subText ? ' · ' + state.subText : ''}</div>
+    `;
+    tooltip.classList.add('visible');
+    moveTooltip(e);
+  }
+
+  function moveTooltip(e) {
+    const pad = 14;
+    const rect = tooltip.getBoundingClientRect();
+    let x = e.clientX + pad, y = e.clientY + pad;
+    if (x + rect.width > window.innerWidth - 10) x = e.clientX - rect.width - pad;
+    if (y + rect.height > window.innerHeight - 10) y = e.clientY - rect.height - pad;
+    tooltip.style.left = `${x}px`;
+    tooltip.style.top = `${y}px`;
+  }
+  function hideTooltip() { tooltip.classList.remove('visible'); }
+
+  // Controls
+  areaFilters.addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn'); if (!btn) return;
+    activeArea = btn.dataset.area; renderAll();
+  });
+  tierFilters.addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn'); if (!btn) return;
+    activeTier = btn.dataset.tier; renderAll();
+  });
+  phaseFilters.addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn'); if (!btn) return;
+    activePhase = btn.dataset.phase; renderAll();
+  });
+  toggleMeetingBtn.addEventListener('click', () => {
+    showMeetingsOnTrack = !showMeetingsOnTrack; renderAll();
+  });
+  sortSelect.addEventListener('change', (e) => {
+    activeSort = e.target.value; renderAll();
+  });
+  document.getElementById('langSwitch').addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn'); if (!btn) return;
+    lang = btn.dataset.lang;
+    e.currentTarget.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+    renderAll();
+  });
+  datePicker.addEventListener('change', (e) => {
+    if (!e.target.value) return;
+    currentDate = parseISO(e.target.value); renderAll();
+  });
+  document.getElementById('prevMonth').addEventListener('click', () => {
+    currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, Math.min(currentDate.getDate(), 28), 12, 0, 0);
+    datePicker.value = toISO(currentDate); renderAll();
+  });
+  document.getElementById('nextMonth').addEventListener('click', () => {
+    currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, Math.min(currentDate.getDate(), 28), 12, 0, 0);
+    datePicker.value = toISO(currentDate); renderAll();
+  });
+  resetTodayBtn.addEventListener('click', () => {
+    currentDate = new Date(realToday.getFullYear(), realToday.getMonth(), realToday.getDate(), 12, 0, 0);
+    datePicker.value = toISO(currentDate); renderAll();
+  });
+
+  renderGridlines();
+  let lastTrackW = 0;
+  const ro = new ResizeObserver(() => {
+    const w = Math.round(gridlinesTrack.getBoundingClientRect().width);
+    if (w && w !== lastTrackW) {
+      lastTrackW = w;
+      renderAll();
+    }
+  });
+  ro.observe(gridlinesTrack);
+  renderAll();
+})();
+</script>
+</body>
+</html>
